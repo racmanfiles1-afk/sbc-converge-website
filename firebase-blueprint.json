@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global website configuration, homepage hero content, countdown target, pastor profile, and music settings.",
+      "type": "object",
+      "properties": {
+        "churchName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tagline": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "headline": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subheadline": { "type": "string", "minLength": 1, "maxLength": 360 },
+        "logoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "heroImageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "featuredVideoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "featuredVideoTitle": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "featuredVideoDate": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "pastorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "pastorTitle": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "pastorBio": { "type": "string", "minLength": 0, "maxLength": 3000 },
+        "pastorPhotoUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "pastorFacebookUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "countdownTitle": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "countdownSubtitle": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "countdownTargetIso": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "countdownCompletedMessage": { "type": "string", "minLength": 0, "maxLength": 280 },
+        "countdownEnabled": { "type": "boolean" },
+        "defaultTheme": { "type": "string", "enum": ["light", "dark"] },
+        "musicEnabled": { "type": "boolean" },
+        "musicTitle": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "musicYoutubeUrl": { "type": "string", "minLength": 0, "maxLength": 300 },
+        "locationText": { "type": "string", "minLength": 0, "maxLength": 240 },
+        "contactEmail": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "contactPhone": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "facebookUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "theConvergenceUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "igniteWorshipUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "ktopiaUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "seeded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["churchName", "tagline", "headline", "subheadline", "pastorName", "pastorTitle", "countdownEnabled", "defaultTheme", "musicEnabled", "updatedAt"]
+    },
+    "DailyVerse": {
+      "title": "DailyVerse",
+      "description": "Curated Bible verse for automatic daily rotation in Asia/Manila timezone.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "reference": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "translation": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "theme": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "reference", "translation", "order", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Church announcement or celebration post.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["Celebration", "Licensure & Exams", "Birthday", "Appreciation", "Church News"] },
+        "caption": { "type": "string", "minLength": 5, "maxLength": 4000 },
+        "scriptureRef": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "scriptureText": { "type": "string", "minLength": 0, "maxLength": 400 },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "monthGroup": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "publishedDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "facebookUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "caption", "dateLabel", "monthGroup", "publishedDate", "published", "createdAt", "updatedAt"]
+    },
+    "ChurchEvent": {
+      "title": "ChurchEvent",
+      "description": "Upcoming church event or past church activity archive entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["upcoming", "past"] },
+        "dateLabel": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "eventDate": { "type": "string", "minLength": 0, "maxLength": 30 },
+        "timeLabel": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "location": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "coverImageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "photos": { "type": "array", "description": "Up to 12 photo URLs." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "status", "description", "photos", "createdAt", "updatedAt"]
+    },
+    "Sermon": {
+      "title": "Sermon",
+      "description": "Sermon Facebook Live recording or preaching photograph entry.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "preacher": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "mediaType": { "type": "string", "enum": ["Facebook Live Recording", "Preaching Photograph"] },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "sermonDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "facebookUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "thumbnailUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "description": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "scriptureRef": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "mediaType", "dateLabel", "sermonDate", "createdAt", "updatedAt"]
+    },
+    "Ministry": {
+      "title": "Ministry",
+      "description": "Campus fellowship, Converge group, or serving ministry.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "subtitle": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "groupType": { "type": "string", "enum": ["Campus Fellowship", "Converge Group", "SocMed Ministry", "Other"] },
+        "description": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "activities": { "type": "array", "description": "Up to 10 key activities." },
+        "schedule": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "facebookUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "imageUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "groupType", "description", "activities", "order", "createdAt", "updatedAt"]
+    },
+    "GalleryPhoto": {
+      "title": "GalleryPhoto",
+      "description": "Church photo gallery item.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "caption": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dateLabel": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "imageUrl", "createdAt", "updatedAt"]
+    },
+    "GalleryCategory": {
+      "title": "GalleryCategory",
+      "description": "Photo gallery category label.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "order", "createdAt"]
+    },
+    "Devotional": {
+      "title": "Devotional",
+      "description": "Daily devotional entry with reflection, application, and prayer.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "dateLabel": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "publishedDate": { "type": "string", "minLength": 4, "maxLength": 30 },
+        "bibleVerse": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "bibleReference": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "translation": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "reflection": { "type": "string", "minLength": 10, "maxLength": 4000 },
+        "application": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "prayer": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "author": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["published", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "dateLabel", "publishedDate", "bibleVerse", "bibleReference", "translation", "reflection", "application", "prayer", "status", "createdAt", "updatedAt"]
+    },
+    "PrayerRequest": {
+      "title": "PrayerRequest",
+      "description": "Confidential prayer request submitted by a visitor. Strictly readable only by pastoral/super_admin roles.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 0, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 3, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["new", "received", "prayed"] },
+        "adminNotes": { "type": "string", "minLength": 0, "maxLength": 1000 },
+        "emailNotified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "message", "status", "adminNotes", "emailNotified", "createdAt", "updatedAt"]
+    },
+    "MinistryInterest": {
+      "title": "MinistryInterest",
+      "description": "Private ministry interest form submission containing visitor PII.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "contactNumber": { "type": "string", "minLength": 5, "maxLength": 40 },
+        "preferredMinistry": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "contacted", "joined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "email", "contactNumber", "preferredMinistry", "reason", "status", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized church administrator record and role assignment.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "pastor", "editor"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Publicly readable global church site settings (document id: site). Writable by admins."
+    },
+    "/dailyVerses/{verseId}": {
+      "schema": { "$ref": "#/entities/DailyVerse" },
+      "description": "Curated daily Bible verse collection. Public read, admin write."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Church announcements. Published items are public; unpublished items are admin-only."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/ChurchEvent" },
+      "description": "Upcoming and past church events. Public read, admin write."
+    },
+    "/sermons/{sermonId}": {
+      "schema": { "$ref": "#/entities/Sermon" },
+      "description": "Sermon recordings and preaching photographs. Public read, admin write."
+    },
+    "/ministries/{ministryId}": {
+      "schema": { "$ref": "#/entities/Ministry" },
+      "description": "Church ministries and Converge groups. Public read, admin write."
+    },
+    "/gallery/{photoId}": {
+      "schema": { "$ref": "#/entities/GalleryPhoto" },
+      "description": "Gallery photographs. Public read, admin write."
+    },
+    "/galleryCategories/{categoryId}": {
+      "schema": { "$ref": "#/entities/GalleryCategory" },
+      "description": "Gallery photo categories. Public read, admin write."
+    },
+    "/devotionals/{devotionalId}": {
+      "schema": { "$ref": "#/entities/Devotional" },
+      "description": "Devotional posts. Published items are public; archived items are admin-only."
+    },
+    "/prayerRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PrayerRequest" },
+      "description": "Confidential prayer requests. Public create-only; read/update/delete restricted to pastor and super_admin roles."
+    },
+    "/ministryInterests/{interestId}": {
+      "schema": { "$ref": "#/entities/MinistryInterest" },
+      "description": "Ministry interest submissions. Public create-only; read/update/delete restricted to admins."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator RBAC records keyed by Firebase Auth UID. Managed only by super_admin."
+    }
+  }
+}

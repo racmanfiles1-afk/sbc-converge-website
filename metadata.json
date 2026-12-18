@@ -1,0 +1,8 @@
+{
+  "name": "SBC CONVERGE — Sorsogon Baptist Church Converge",
+  "description": "Official church website of SBC CONVERGE (Sorsogon Baptist Church Converge) in Baribag, Bibincahan, Sorsogon City, Philippines. Committed to love, empowered to make an impact.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

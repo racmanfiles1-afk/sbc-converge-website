@@ -1,0 +1,499 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStringBetween(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isSafeUrlOrEmpty(val, maxLen) {
+      return val is string && val.size() <= maxLen && (
+        val == '' ||
+        val.matches('^https://[^\\s]+$') ||
+        val.matches('^http://localhost(:[0-9]+)?/[^\\s]*$') ||
+        val.matches('^/assets/aistudio/[a-zA-Z0-9_\\-]+\\.(jpg|jpeg|png|webp)$') ||
+        val.matches('^/uploads/[0-9a-f\\-]+\\.(jpg|png|webp)$')
+      );
+    }
+
+    function isBootstrapAdmin() {
+      return isVerified() && request.auth.token.email == 'racmanfiles1@gmail.com';
+    }
+
+    function hasAdminDoc() {
+      return exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function adminRole() {
+      return get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() || (isVerified() && hasAdminDoc() && adminRole() in ['super_admin', 'pastor', 'editor']);
+    }
+
+    function isPastoralAdmin() {
+      return isBootstrapAdmin() || (isVerified() && hasAdminDoc() && adminRole() in ['super_admin', 'pastor']);
+    }
+
+    function isSuperAdmin() {
+      return isBootstrapAdmin() || (isVerified() && hasAdminDoc() && adminRole() == 'super_admin');
+    }
+
+    function isValidStringList(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 500));
+    }
+
+    function isValidUrlList(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || isSafeUrlOrEmpty(arr[0], 500));
+    }
+
+    // 3. Entity Validation Blueprints (No existing()/diff() inside helpers)
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+        'churchName', 'tagline', 'headline', 'subheadline',
+        'logoUrl', 'heroImageUrl', 'featuredVideoUrl', 'featuredVideoTitle', 'featuredVideoDate',
+        'pastorName', 'pastorTitle', 'pastorBio', 'pastorPhotoUrl', 'pastorFacebookUrl',
+        'countdownTitle', 'countdownSubtitle', 'countdownTargetIso', 'countdownCompletedMessage', 'countdownEnabled',
+        'defaultTheme', 'musicEnabled', 'musicTitle', 'musicYoutubeUrl',
+        'locationText', 'contactEmail', 'contactPhone',
+        'facebookUrl', 'theConvergenceUrl', 'igniteWorshipUrl', 'ktopiaUrl',
+        'seeded', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'churchName', 'tagline', 'headline', 'subheadline',
+        'logoUrl', 'heroImageUrl', 'featuredVideoUrl', 'featuredVideoTitle', 'featuredVideoDate',
+        'pastorName', 'pastorTitle', 'pastorBio', 'pastorPhotoUrl', 'pastorFacebookUrl',
+        'countdownTitle', 'countdownSubtitle', 'countdownTargetIso', 'countdownCompletedMessage', 'countdownEnabled',
+        'defaultTheme', 'musicEnabled', 'musicTitle', 'musicYoutubeUrl',
+        'locationText', 'contactEmail', 'contactPhone',
+        'facebookUrl', 'theConvergenceUrl', 'igniteWorshipUrl', 'ktopiaUrl',
+        'seeded', 'updatedAt'
+      ]) &&
+      isStringBetween(data.churchName, 1, 100) &&
+      isStringBetween(data.tagline, 1, 240) &&
+      isStringBetween(data.headline, 1, 160) &&
+      isStringBetween(data.subheadline, 1, 360) &&
+      isSafeUrlOrEmpty(data.logoUrl, 500) &&
+      isSafeUrlOrEmpty(data.heroImageUrl, 500) &&
+      isSafeUrlOrEmpty(data.featuredVideoUrl, 500) &&
+      isStringBetween(data.featuredVideoTitle, 0, 160) &&
+      isStringBetween(data.featuredVideoDate, 0, 60) &&
+      isStringBetween(data.pastorName, 1, 120) &&
+      isStringBetween(data.pastorTitle, 1, 120) &&
+      isStringBetween(data.pastorBio, 0, 3000) &&
+      isSafeUrlOrEmpty(data.pastorPhotoUrl, 500) &&
+      isSafeUrlOrEmpty(data.pastorFacebookUrl, 500) &&
+      isStringBetween(data.countdownTitle, 0, 160) &&
+      isStringBetween(data.countdownSubtitle, 0, 240) &&
+      isStringBetween(data.countdownTargetIso, 0, 60) &&
+      isStringBetween(data.countdownCompletedMessage, 0, 280) &&
+      data.countdownEnabled is bool &&
+      data.defaultTheme in ['light', 'dark'] &&
+      data.musicEnabled is bool &&
+      isStringBetween(data.musicTitle, 0, 120) &&
+      isSafeUrlOrEmpty(data.musicYoutubeUrl, 300) &&
+      isStringBetween(data.locationText, 0, 240) &&
+      isStringBetween(data.contactEmail, 0, 160) &&
+      isStringBetween(data.contactPhone, 0, 60) &&
+      isSafeUrlOrEmpty(data.facebookUrl, 500) &&
+      isSafeUrlOrEmpty(data.theConvergenceUrl, 500) &&
+      isSafeUrlOrEmpty(data.igniteWorshipUrl, 500) &&
+      isSafeUrlOrEmpty(data.ktopiaUrl, 500) &&
+      data.seeded is bool &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidDailyVerse(data) {
+      return data.keys().hasAll(['text', 'reference', 'translation', 'theme', 'order', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['text', 'reference', 'translation', 'theme', 'order', 'createdAt', 'updatedAt']) &&
+        isStringBetween(data.text, 5, 800) &&
+        isStringBetween(data.reference, 2, 80) &&
+        isStringBetween(data.translation, 2, 24) &&
+        isStringBetween(data.theme, 0, 60) &&
+        data.order is number && data.order >= 0 && data.order <= 10000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+        'title', 'category', 'caption', 'scriptureRef', 'scriptureText',
+        'dateLabel', 'monthGroup', 'publishedDate', 'facebookUrl', 'imageUrl',
+        'published', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'category', 'caption', 'scriptureRef', 'scriptureText',
+        'dateLabel', 'monthGroup', 'publishedDate', 'facebookUrl', 'imageUrl',
+        'published', 'createdAt', 'updatedAt'
+      ]) &&
+      isStringBetween(data.title, 2, 160) &&
+      data.category in ['Celebration', 'Licensure & Exams', 'Birthday', 'Appreciation', 'Church News'] &&
+      isStringBetween(data.caption, 5, 4000) &&
+      isStringBetween(data.scriptureRef, 0, 80) &&
+      isStringBetween(data.scriptureText, 0, 400) &&
+      isStringBetween(data.dateLabel, 2, 60) &&
+      isStringBetween(data.monthGroup, 2, 60) &&
+      isStringBetween(data.publishedDate, 4, 30) &&
+      isSafeUrlOrEmpty(data.facebookUrl, 500) &&
+      isSafeUrlOrEmpty(data.imageUrl, 500) &&
+      data.published is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll([
+        'title', 'status', 'dateLabel', 'eventDate', 'timeLabel', 'location',
+        'description', 'coverImageUrl', 'photos', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'status', 'dateLabel', 'eventDate', 'timeLabel', 'location',
+        'description', 'coverImageUrl', 'photos', 'createdAt', 'updatedAt'
+      ]) &&
+      isStringBetween(data.title, 2, 160) &&
+      data.status in ['upcoming', 'past'] &&
+      isStringBetween(data.dateLabel, 0, 60) &&
+      isStringBetween(data.eventDate, 0, 30) &&
+      isStringBetween(data.timeLabel, 0, 60) &&
+      isStringBetween(data.location, 0, 160) &&
+      isStringBetween(data.description, 2, 2000) &&
+      isSafeUrlOrEmpty(data.coverImageUrl, 500) &&
+      isValidUrlList(data.photos, 12) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSermon(data) {
+      return data.keys().hasAll([
+        'title', 'preacher', 'mediaType', 'dateLabel', 'sermonDate',
+        'facebookUrl', 'thumbnailUrl', 'description', 'scriptureRef',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'preacher', 'mediaType', 'dateLabel', 'sermonDate',
+        'facebookUrl', 'thumbnailUrl', 'description', 'scriptureRef',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isStringBetween(data.title, 2, 160) &&
+      isStringBetween(data.preacher, 0, 120) &&
+      data.mediaType in ['Facebook Live Recording', 'Preaching Photograph'] &&
+      isStringBetween(data.dateLabel, 2, 60) &&
+      isStringBetween(data.sermonDate, 4, 30) &&
+      isSafeUrlOrEmpty(data.facebookUrl, 500) &&
+      isSafeUrlOrEmpty(data.thumbnailUrl, 500) &&
+      isStringBetween(data.description, 0, 1000) &&
+      isStringBetween(data.scriptureRef, 0, 80) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMinistry(data) {
+      return data.keys().hasAll([
+        'name', 'subtitle', 'groupType', 'description', 'activities',
+        'schedule', 'imageUrl', 'order', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'name', 'subtitle', 'groupType', 'description', 'activities',
+        'schedule', 'facebookUrl', 'imageUrl', 'order', 'createdAt', 'updatedAt'
+      ]) &&
+      isStringBetween(data.name, 2, 120) &&
+      isStringBetween(data.subtitle, 0, 160) &&
+      data.groupType in ['Campus Fellowship', 'Converge Group', 'SocMed Ministry', 'Other'] &&
+      isStringBetween(data.description, 5, 2000) &&
+      isValidStringList(data.activities, 10) &&
+      isStringBetween(data.schedule, 0, 120) &&
+      (!('facebookUrl' in data) || isSafeUrlOrEmpty(data.facebookUrl, 500)) &&
+      isSafeUrlOrEmpty(data.imageUrl, 500) &&
+      data.order is number && data.order >= 0 && data.order <= 1000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryPhoto(data) {
+      return data.keys().hasAll(['title', 'caption', 'category', 'dateLabel', 'imageUrl', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['title', 'caption', 'category', 'dateLabel', 'imageUrl', 'createdAt', 'updatedAt']) &&
+        isStringBetween(data.title, 1, 140) &&
+        isStringBetween(data.caption, 0, 500) &&
+        isStringBetween(data.category, 1, 80) &&
+        isStringBetween(data.dateLabel, 0, 60) &&
+        isSafeUrlOrEmpty(data.imageUrl, 500) &&
+        data.imageUrl.size() >= 1 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryCategory(data) {
+      return data.keys().hasAll(['name', 'order', 'createdAt']) &&
+        data.keys().hasOnly(['name', 'order', 'createdAt']) &&
+        isStringBetween(data.name, 1, 80) &&
+        data.order is number && data.order >= 0 && data.order <= 1000 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidDevotional(data) {
+      return data.keys().hasAll([
+        'title', 'dateLabel', 'publishedDate', 'bibleVerse', 'bibleReference',
+        'translation', 'reflection', 'application', 'prayer', 'author',
+        'status', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'title', 'dateLabel', 'publishedDate', 'bibleVerse', 'bibleReference',
+        'translation', 'reflection', 'application', 'prayer', 'author',
+        'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isStringBetween(data.title, 2, 160) &&
+      isStringBetween(data.dateLabel, 2, 60) &&
+      isStringBetween(data.publishedDate, 4, 30) &&
+      isStringBetween(data.bibleVerse, 5, 800) &&
+      isStringBetween(data.bibleReference, 2, 80) &&
+      isStringBetween(data.translation, 2, 24) &&
+      isStringBetween(data.reflection, 10, 4000) &&
+      isStringBetween(data.application, 5, 1500) &&
+      isStringBetween(data.prayer, 5, 1500) &&
+      isStringBetween(data.author, 0, 120) &&
+      data.status in ['published', 'archived'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPrayerRequest(data) {
+      return data.keys().hasAll(['fullName', 'email', 'message', 'status', 'adminNotes', 'emailNotified', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['fullName', 'email', 'message', 'status', 'adminNotes', 'emailNotified', 'createdAt', 'updatedAt']) &&
+        isStringBetween(data.fullName, 0, 120) &&
+        isStringBetween(data.email, 0, 160) &&
+        isStringBetween(data.message, 3, 3000) &&
+        data.status in ['new', 'received', 'prayed'] &&
+        isStringBetween(data.adminNotes, 0, 1000) &&
+        data.emailNotified is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMinistryInterest(data) {
+      return data.keys().hasAll(['fullName', 'email', 'contactNumber', 'preferredMinistry', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['fullName', 'email', 'contactNumber', 'preferredMinistry', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        isStringBetween(data.fullName, 2, 120) &&
+        isStringBetween(data.email, 3, 160) &&
+        isStringBetween(data.contactNumber, 5, 40) &&
+        isStringBetween(data.preferredMinistry, 1, 120) &&
+        isStringBetween(data.reason, 3, 2000) &&
+        data.status in ['new', 'contacted', 'joined'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        isStringBetween(data.email, 3, 160) &&
+        isStringBetween(data.displayName, 1, 120) &&
+        data.role in ['super_admin', 'pastor', 'editor'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    match /settings/{settingId} {
+      allow get: if settingId == 'site';
+      allow list: if false;
+      allow create: if isSignedIn() && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isSignedIn() && settingId == 'site' && isValidSiteSettings(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'churchName', 'tagline', 'headline', 'subheadline',
+          'logoUrl', 'heroImageUrl', 'featuredVideoUrl', 'featuredVideoTitle', 'featuredVideoDate',
+          'pastorName', 'pastorTitle', 'pastorBio', 'pastorPhotoUrl', 'pastorFacebookUrl',
+          'countdownTitle', 'countdownSubtitle', 'countdownTargetIso', 'countdownCompletedMessage', 'countdownEnabled',
+          'defaultTheme', 'musicEnabled', 'musicTitle', 'musicYoutubeUrl',
+          'locationText', 'contactEmail', 'contactPhone',
+          'facebookUrl', 'theConvergenceUrl', 'igniteWorshipUrl', 'ktopiaUrl',
+          'seeded', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if false;
+    }
+
+    match /dailyVerses/{verseId} {
+      allow get: if isValidId(verseId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(verseId) && isValidDailyVerse(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isSignedIn() && isValidId(verseId) && isValidDailyVerse(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['text', 'reference', 'translation', 'theme', 'order', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(verseId) && isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isSignedIn() && isValidId(announcementId) && isValidAnnouncement(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isSignedIn() && isValidId(announcementId) && isValidAnnouncement(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'category', 'caption', 'scriptureRef', 'scriptureText',
+          'dateLabel', 'monthGroup', 'publishedDate', 'facebookUrl', 'imageUrl',
+          'published', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(announcementId) && isAdmin();
+    }
+
+    match /events/{eventId} {
+      allow get: if isValidId(eventId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(eventId) && isValidEvent(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isSignedIn() && isValidId(eventId) && isValidEvent(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'status', 'dateLabel', 'eventDate', 'timeLabel', 'location',
+          'description', 'coverImageUrl', 'photos', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(eventId) && isAdmin();
+    }
+
+    match /sermons/{sermonId} {
+      allow get: if isValidId(sermonId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(sermonId) && isValidSermon(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isSignedIn() && isValidId(sermonId) && isValidSermon(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'preacher', 'mediaType', 'dateLabel', 'sermonDate',
+          'facebookUrl', 'thumbnailUrl', 'description', 'scriptureRef', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(sermonId) && isAdmin();
+    }
+
+    match /ministries/{ministryId} {
+      allow get: if isValidId(ministryId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(ministryId) && isValidMinistry(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isSignedIn() && isValidId(ministryId) && isValidMinistry(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'subtitle', 'groupType', 'description', 'activities',
+          'schedule', 'facebookUrl', 'imageUrl', 'order', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(ministryId) && isAdmin();
+    }
+
+    match /gallery/{photoId} {
+      allow get: if isValidId(photoId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(photoId) && isValidGalleryPhoto(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isSignedIn() && isValidId(photoId) && isValidGalleryPhoto(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'category', 'dateLabel', 'imageUrl', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(photoId) && isAdmin();
+    }
+
+    match /galleryCategories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isSignedIn() && isValidId(categoryId) && isValidGalleryCategory(incoming()) && incoming().createdAt == request.time && isAdmin();
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(categoryId) && isAdmin();
+    }
+
+    match /devotionals/{devotionalId} {
+      allow get: if isValidId(devotionalId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create: if isSignedIn() && isValidId(devotionalId) && isValidDevotional(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isAdmin();
+      allow update: if isSignedIn() && isValidId(devotionalId) && isValidDevotional(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'dateLabel', 'publishedDate', 'bibleVerse', 'bibleReference',
+          'translation', 'reflection', 'application', 'prayer', 'author',
+          'status', 'updatedAt'
+        ]) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(devotionalId) && isAdmin();
+    }
+
+    match /prayerRequests/{requestId} {
+      // Strictly confidential: only pastor or super_admin can inspect or manage.
+      allow get: if isSignedIn() && isValidId(requestId) && isPastoralAdmin();
+      allow list: if isSignedIn() && isPastoralAdmin();
+      allow create: if isValidId(requestId) && isValidPrayerRequest(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().adminNotes == '' &&
+        incoming().emailNotified == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(requestId) && isValidPrayerRequest(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().fullName == existing().fullName &&
+        incoming().email == existing().email &&
+        incoming().message == existing().message &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNotes', 'emailNotified', 'updatedAt']) &&
+        isPastoralAdmin();
+      allow delete: if isSignedIn() && isValidId(requestId) && isSuperAdmin();
+    }
+
+    match /ministryInterests/{interestId} {
+      allow get: if isSignedIn() && isValidId(interestId) && isAdmin();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isValidId(interestId) && isValidMinistryInterest(incoming()) &&
+        incoming().status == 'new' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(interestId) && isValidMinistryInterest(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().fullName == existing().fullName &&
+        incoming().email == existing().email &&
+        incoming().contactNumber == existing().contactNumber &&
+        incoming().preferredMinistry == existing().preferredMinistry &&
+        incoming().reason == existing().reason &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+        isAdmin();
+      allow delete: if isSignedIn() && isValidId(interestId) && isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isSuperAdmin());
+      allow list: if isSignedIn() && isSuperAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && isValidAdminUser(incoming()) && incoming().createdAt == request.time && incoming().updatedAt == request.time && isSuperAdmin();
+      allow update: if isSignedIn() && isValidId(userId) && isValidAdminUser(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'role', 'updatedAt']) &&
+        isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(userId) && isSuperAdmin();
+    }
+  }
+}
